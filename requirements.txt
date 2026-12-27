@@ -1,0 +1,4 @@
+pygame>=2.5.0
+# Optional: for richer web UI dev; stdlib server is used by default.
+# pytest for tests
+pytest>=7.0.0

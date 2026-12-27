@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CathLab Gamepad Controller</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>CathLab Gamepad Controller</h1>
+      <p class="sub">Prototype / simulation interface for interventional cath lab workflows. <strong>NOT FOR CLINICAL USE.</strong></p>
+    </div>
+    <div class="status-pill" id="statusPill">Loading...</div>
+  </header>
+
+  <main>
+    <section class="panel warn">
+      <h2>Safety notice (read before use)</h2>
+      <ul>
+        <li><strong>Research prototype only.</strong> Not a medical device. Not validated for clinical use.</li>
+        <li>Do not connect to real fluoroscopy/C-arm/cath lab equipment without vendor-qualified integration, hazard analysis (ISO 14971), verification/validation, and regulatory clearance.</li>
+        <li>Motion commands require a deadman enable (LB by default). Emergency stop is mapped to Start by default.</li>
+        <li>Always maintain vendor-standard hardware interlocks (footswitch, collision sensors, emergency stop) in any real deployment.</li>
+      </ul>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>System selection</h2>
+        <label>Manufacturer / system profile
+          <select id="manufacturerSelect"></select>
+        </label>
+        <div id="manufacturerDetails" class="details"></div>
+        <div class="row">
+          <label>Mode
+            <select id="modeSelect">
+              <option value="carm">C-ARM (angulation/collimation)</option>
+              <option value="table">TABLE (panning/height/tilt)</option>
+            </select>
+          </label>
+          <label>Poll rate (Hz)
+            <input id="pollHz" type="number" min="5" max="120" step="1" />
+          </label>
+        </div>
+        <div class="row">
+          <button id="saveSystem">Save system settings</button>
+          <button id="refresh">Refresh</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Runtime status</h2>
+        <div id="runtimeStatus" class="details"></div>
+        <h3>Recent commands</h3>
+        <div class="events" id="events"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Button / axis remapping</h2>
+        <div class="row">
+          <button id="addBinding">Add binding</button>
+          <button id="resetDefaults" class="secondary">Reset to defaults</button>
+          <button id="saveBindings">Save bindings</button>
+        </div>
+      </div>
+      <p class="muted">Input IDs use the format <code>button:N</code>, <code>axis:N:+</code>/<code>axis:N:-</code>, or <code>hat:0:up/down/left/right</code>. Use the event log below while pressing controls to discover IDs (shown as raw input). For analog triggers on some pads, use <code>axis:N:+</code>.</p>
+      <div class="table-wrap">
+        <table id="bindingsTable">
+          <thead>
+            <tr>
+              <th>Label</th>
+              <th>Input type</th>
+              <th>Input ID</th>
+              <th>Command</th>
+              <th>Scale</th>
+              <th>Deadzone</th>
+              <th>Deadman req.</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="bindingsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>IR workflow notes</h2>
+      <div class="details">
+        <p><strong>Default mapping (Xbox-style):</strong> LB = deadman enable (hold for motion). Left stick = C-arm LAO/RAO &amp; CRA/CAU. Right stick = table up/down/lat. RT = fluoro, LT = DSA, A = cine/acquire, B = store, X = roadmap, Y = freeze/LIH, RB = toggle C-arm/Table mode, Back = park, Start = emergency stop, D-pad = collimate/zoom.</p>
+        <p><strong>Clinical rationale:</strong> separates motion enable (deadman) from imaging, uses mode toggle to prevent accidental table motion during angulation, and keeps emergency stop as a single dedicated action. Actual button choices should be validated by the operator and biomedical engineering.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>CathLab Gamepad Controller v0.1.0</span>
+    <span>For simulation/research integration planning only.</span>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

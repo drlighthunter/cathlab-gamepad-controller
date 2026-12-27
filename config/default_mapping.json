@@ -1,0 +1,249 @@
+{
+  "version": 1,
+  "manufacturer": "philips",
+  "mode": "carm",
+  "deadzone": 0.15,
+  "poll_hz": 30,
+  "bindings": [
+    {
+      "input_type": "button",
+      "input_id": "button:4",
+      "command": "enable_motion",
+      "label": "LB - Deadman enable (hold for motion)",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:7",
+      "command": "emergency_stop",
+      "label": "Start - Emergency stop",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:6",
+      "command": "park",
+      "label": "Back - Park",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:5",
+      "command": "mode_toggle",
+      "label": "RB - Toggle C-arm/Table mode",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:5:+",
+      "command": "fluoro",
+      "label": "RT - Fluoro (hold)",
+      "scale": 1.0,
+      "deadzone": 0.05,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:0",
+      "command": "acquire",
+      "label": "A - Acquire/Cine",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:1",
+      "command": "store_image",
+      "label": "B - Store image",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:2",
+      "command": "roadmap",
+      "label": "X - Roadmap",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:3",
+      "command": "freeze",
+      "label": "Y - Freeze/LIH",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:4:+",
+      "command": "dsa",
+      "label": "LT - DSA (hold)",
+      "scale": 1.0,
+      "deadzone": 0.05,
+      "inverted": false,
+      "requires_enable": false
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:0:-",
+      "command": "carm_lao",
+      "label": "Left stick left - LAO",
+      "scale": 1.0,
+      "deadzone": 0.18,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:0:+",
+      "command": "carm_rao",
+      "label": "Left stick right - RAO",
+      "scale": 1.0,
+      "deadzone": 0.18,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:1:-",
+      "command": "carm_cra",
+      "label": "Left stick up - Cranial",
+      "scale": 1.0,
+      "deadzone": 0.18,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:1:+",
+      "command": "carm_cau",
+      "label": "Left stick down - Caudal",
+      "scale": 1.0,
+      "deadzone": 0.18,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:3:-",
+      "command": "table_up",
+      "label": "Right stick up - Table up",
+      "scale": 1.0,
+      "deadzone": 0.18,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:3:+",
+      "command": "table_down",
+      "label": "Right stick down - Table down",
+      "scale": 1.0,
+      "deadzone": 0.18,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:2:-",
+      "command": "table_west",
+      "label": "Right stick left - Table lateral left",
+      "scale": 1.0,
+      "deadzone": 0.18,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "axis",
+      "input_id": "axis:2:+",
+      "command": "table_east",
+      "label": "Right stick right - Table lateral right",
+      "scale": 1.0,
+      "deadzone": 0.18,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "hat",
+      "input_id": "hat:0:up",
+      "command": "collimate_close",
+      "label": "D-pad up - Collimate close",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "hat",
+      "input_id": "hat:0:down",
+      "command": "collimate_open",
+      "label": "D-pad down - Collimate open",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "hat",
+      "input_id": "hat:0:left",
+      "command": "zoom_out",
+      "label": "D-pad left - Zoom out",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "hat",
+      "input_id": "hat:0:right",
+      "command": "zoom_in",
+      "label": "D-pad right - Zoom in",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:9",
+      "command": "table_north",
+      "label": "Left stick click - Table north/head",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": true
+    },
+    {
+      "input_type": "button",
+      "input_id": "button:10",
+      "command": "table_south",
+      "label": "Right stick click - Table south/feet",
+      "scale": 1.0,
+      "deadzone": 0.15,
+      "inverted": false,
+      "requires_enable": true
+    }
+  ]
+}
