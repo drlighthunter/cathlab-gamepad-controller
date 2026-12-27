@@ -53,3 +53,18 @@ def test_capability_block_for_mobile_carm_profile():
     assert rao
     assert rao[0].blocked_reason is not None
     assert "motorized C-arm" in rao[0].blocked_reason
+
+
+def test_estop_latches_until_reset():
+    m = Mapper(default_bindings(), manufacturer_id="philips", mode="carm")
+    # press start (emergency stop)
+    events = m.process({"button:7": 1.0}, ts=1.0)
+    assert any(e.command == Command.EMERGENCY_STOP.value for e in events)
+    assert m.estop_latched is True
+    # further commands ignored while latched
+    events2 = m.process({"axis:5": 1.0}, ts=1.1)  # fluoro
+    assert events2 == []  # latched: no events emitted
+    # reset (default has no reset binding; simulate directly)
+    m.estop_latched = False
+    events3 = m.process({"axis:5": 1.0}, ts=1.2)
+    assert any(e.command == Command.FLUORO.value for e in events3)

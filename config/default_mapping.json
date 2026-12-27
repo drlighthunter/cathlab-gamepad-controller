@@ -5,6 +5,15 @@
   "deadzone": 0.15,
   "poll_hz": 30,
   "xray_requires_deadman": false,
+  "shadow_mode": true,
+  "require_auth_token": false,
+  "auth_token": "change-me-local-token",
+  "allow_non_loopback": false,
+  "command_ttl_ms": 250,
+  "watchdog_timeout_s": 1.0,
+  "deadman_input_ids": [
+    "button:4"
+  ],
   "bindings": [
     {
       "input_type": "button",

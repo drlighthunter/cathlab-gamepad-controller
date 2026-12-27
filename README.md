@@ -116,6 +116,15 @@ python -m cathlab_controller --mode table
 # UI only (no gamepad polling)
 python -m cathlab_controller --no-gamepad
 
+# Shadow mode (default): logs/visualizes commands but does NOT dispatch to hardware adapter
+python -m cathlab_controller --shadow-mode
+
+# Live adapter mode (DANGEROUS outside lab): dispatch to adapter
+python -m cathlab_controller --live --adapter tcp --adapter-host 127.0.0.1 --adapter-port 9009
+
+# Require API token for POST config/control endpoints
+python -m cathlab_controller --auth-token "my-local-token"
+
 # Custom port/config
 python -m cathlab_controller --port 9000 --config ./config/default_mapping.json
 ```

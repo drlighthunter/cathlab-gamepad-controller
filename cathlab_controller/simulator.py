@@ -13,11 +13,17 @@ class Simulator:
         self.last_by_command: Dict[str, Dict[str, Any]] = {}
         self.adapter = adapter
 
-    def dispatch(self, event: ControllerEvent) -> Dict[str, Any]:
+    def dispatch(self, event: ControllerEvent, shadow_mode: bool = False, audit=None, reason: str = "") -> Dict[str, Any]:
         record = event.to_dict()
         record["dispatched_at"] = time.time()
+        record["shadow_mode"] = shadow_mode
+        if reason:
+            record["reason"] = reason
         if event.blocked_reason:
             record["status"] = "blocked"
+        elif shadow_mode:
+            record["status"] = "shadow_logged"
+            # Do NOT send to hardware adapter in shadow mode.
         else:
             record["status"] = "ok"
             if self.adapter:
@@ -28,6 +34,11 @@ class Simulator:
                     record["adapter_error"] = str(e)
         self.events.appendleft(record)
         self.last_by_command[event.command] = record
+        if audit:
+            try:
+                audit.log({"type":"dispatch","status":record["status"],"command":event.command,"value":event.value,"vendor":event.vendor_command,"manufacturer":event.manufacturer,"mode":event.mode,"blocked":event.blocked_reason,"shadow_mode":shadow_mode,"reason":reason})
+            except Exception:
+                pass
         return record
 
     def recent(self, n: int = 50) -> List[Dict[str, Any]]:
@@ -36,5 +47,6 @@ class Simulator:
     def status(self) -> Dict[str, Any]:
         return {
             "events_buffered": len(self.events),
+            "adapter": getattr(self.adapter, "name", "mock"),
             "last_command": self.events[0] if self.events else None,
         }

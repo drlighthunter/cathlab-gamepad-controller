@@ -93,6 +93,8 @@ async function loadAll() {
   els.manufacturerSelect.value = config.manufacturer || profiles[0]?.id;
   els.modeSelect.value = config.mode || 'carm';
   els.pollHz.value = config.poll_hz || 30;
+  document.getElementById('shadowMode').checked = !!config.shadow_mode;
+  document.getElementById('xrayDeadman').checked = !!config.xray_requires_deadman;
   renderManufacturerDetails();
   renderBindings();
   await refreshStatus();
@@ -104,10 +106,12 @@ async function refreshStatus() {
   els.runtimeStatus.innerHTML = `
     <div><strong>Gamepad:</strong> ${rt.gamepad_connected ? 'connected' : 'not connected'} ${rt.gamepad_name ? `(${esc(rt.gamepad_name)})` : ''}</div>
     <div class="meta">Manufacturer: ${esc(st.config?.manufacturer || '')} · Mode: ${esc(st.config?.mode || '')} · Poll: ${esc(st.config?.poll_hz || '')} Hz</div>
+    <div class="meta">Shadow mode: ${esc(String(st.config?.shadow_mode))} · X-ray deadman required: ${esc(String(st.config?.xray_requires_deadman))} · Watchdog tripped: ${esc(String(rt.watchdog_tripped||false))}</div>
     <div class="meta">Last axes: ${esc(JSON.stringify(rt.last_snapshot_axes || {}))}</div>
   `;
-  els.statusPill.textContent = rt.gamepad_connected ? `Gamepad connected: ${rt.gamepad_name || ''}` : 'No gamepad connected (UI-only)';
-  els.statusPill.style.color = rt.gamepad_connected ? '#8ef0c8' : '#f4c76b';
+  const shadow = !!(st.config && st.config.shadow_mode);
+  els.statusPill.textContent = (shadow ? '[SHADOW] ' : '[LIVE] ') + (rt.gamepad_connected ? `Gamepad connected: ${rt.gamepad_name || ''}` : 'No gamepad connected (UI-only)');
+  els.statusPill.style.color = shadow ? '#f4c76b' : '#ff9b9b';
 
   const events = await api('/api/events');
   els.events.innerHTML = events.slice(0, 60).map(e => {
@@ -122,8 +126,17 @@ async function saveSystem() {
   config.manufacturer = els.manufacturerSelect.value;
   config.mode = els.modeSelect.value;
   config.poll_hz = Number(els.pollHz.value || 30);
+  config.shadow_mode = document.getElementById('shadowMode').checked;
+  config.xray_requires_deadman = document.getElementById('xrayDeadman').checked;
   config = await api('/api/config', { method: 'POST', body: JSON.stringify(config) });
   renderManufacturerDetails();
+  await refreshStatus();
+}
+
+async function toggleShadow() {
+  const shadow = !document.getElementById('shadowMode').checked;
+  config = await api('/api/shadow', { method:'POST', body: JSON.stringify({shadow_mode: shadow}) });
+  document.getElementById('shadowMode').checked = !!config.shadow_mode;
   await refreshStatus();
 }
 
@@ -189,6 +202,7 @@ document.getElementById('saveBindings').addEventListener('click', saveBindings);
 document.getElementById('addBinding').addEventListener('click', addBinding);
 document.getElementById('resetDefaults').addEventListener('click', resetDefaults);
 document.getElementById('refresh').addEventListener('click', loadAll);
+document.getElementById('toggleShadow').addEventListener('click', toggleShadow);
 els.manufacturerSelect.addEventListener('change', renderManufacturerDetails);
 
 loadAll().catch(err => {

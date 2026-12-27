@@ -9,6 +9,7 @@ from typing import Any, Dict
 from .config import load_config, save_config, DEFAULT_CONFIG_PATH
 from .profiles import list_profiles
 from .models import Command
+from .audit import AuditLog
 
 UI_DIR = Path(__file__).resolve().parent.parent / "ui"
 
@@ -20,7 +21,8 @@ class ApiState:
         self.lock = threading.Lock()
         self.simulator = None  # set by runner
         self.mapper = None
-        self.runtime_status: Dict[str, Any] = {"gamepad_connected": False, "gamepad_name": None}
+        self.audit = AuditLog(Path(__file__).resolve().parent.parent / "logs" / "audit.jsonl")
+        self.runtime_status: Dict[str, Any] = {"gamepad_connected": False, "gamepad_name": None, "last_heartbeat": 0.0, "shadow_mode": True}
 
     def get_cfg(self):
         with self.lock:
@@ -58,8 +60,21 @@ def make_handler(state: ApiState):
 
         def _json_body(self):
             length = int(self.headers.get("Content-Length", 0))
+            if length > 2_000_000:
+                raise ValueError("body too large")
             raw = self.rfile.read(length) if length else b"{}"
             return json.loads(raw.decode() or "{}")
+
+        def _authed(self) -> bool:
+            cfg = state.get_cfg()
+            if not cfg.get("require_auth_token"):
+                return True
+            token = self.headers.get("X-Cathlab-Token") or ""
+            if not token:
+                # allow query token for simple local clients
+                from urllib.parse import parse_qs
+                token = (parse_qs(urlparse(self.path).query).get("token") or [""])[0]
+            return token == str(cfg.get("auth_token"))
 
         def do_OPTIONS(self):
             self._send(200, {})
@@ -78,11 +93,14 @@ def make_handler(state: ApiState):
                 return self._send(200, sim.recent(100) if sim else [])
             if path == "/api/status":
                 sim = state.simulator
+                cfg = state.get_cfg()
                 return self._send(200, {
                     "runtime": state.runtime_status,
-                    "config": {k: state.get_cfg().get(k) for k in ("manufacturer", "mode", "poll_hz")},
+                    "config": {k: cfg.get(k) for k in ("manufacturer", "mode", "poll_hz", "shadow_mode", "xray_requires_deadman", "watchdog_timeout_s", "command_ttl_ms")},
                     "simulator": sim.status() if sim else None,
                 })
+            if path == "/api/audit":
+                return self._send(200, state.audit.tail(200))
 
             # static files
             if path == "/":
@@ -102,6 +120,8 @@ def make_handler(state: ApiState):
         def do_POST(self):
             parsed = urlparse(self.path)
             path = parsed.path
+            if not self._authed():
+                return self._send(401, {"error": "unauthorized: missing/invalid X-Cathlab-Token"})
             try:
                 body = self._json_body()
             except Exception as e:
@@ -132,6 +152,17 @@ def make_handler(state: ApiState):
                     return self._send(400, {"error": "bindings list required"})
                 cfg = state.update_cfg({"bindings": bindings})
                 return self._send(200, cfg)
+            if path == "/api/shadow":
+                shadow = bool(body.get("shadow_mode", True))
+                cfg = state.update_cfg({"shadow_mode": shadow})
+                state.runtime_status["shadow_mode"] = shadow
+                state.audit.log({"type":"shadow_mode","shadow_mode":shadow})
+                return self._send(200, cfg)
+            if path == "/api/heartbeat":
+                import time
+                state.runtime_status["last_heartbeat"] = time.time()
+                state.runtime_status["heartbeat_ok"] = True
+                return self._send(200, {"ok": True, "ts": state.runtime_status["last_heartbeat"]})
             return self._send(404, {"error": "not found"})
 
         def log_message(self, fmt, *args):

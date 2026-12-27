@@ -26,6 +26,10 @@ def main():
     parser.add_argument("--adapter-port", type=int, default=9009, help="TCP/UDP adapter port")
     parser.add_argument("--adapter-serial", default="/dev/tty.usbmodem0001", help="Serial port for serial adapter")
     parser.add_argument("--adapter-baud", type=int, default=115200, help="Serial baud")
+    parser.add_argument("--shadow-mode", action="store_true", help="Force shadow mode (no hardware dispatch)")
+    parser.add_argument("--live", action="store_true", help="Disable shadow mode (DANGEROUS: sends to adapter)")
+    parser.add_argument("--auth-token", default=None, help="Require API auth token for POST endpoints")
+    parser.add_argument("--allow-non-loopback", action="store_true", help="Allow binding UI server to non-loopback address (unsafe)")
     args = parser.parse_args()
 
     cfg_path = DEFAULT_CONFIG_PATH.__class__(args.config)
@@ -36,6 +40,18 @@ def main():
         cfg["mode"] = args.mode
     if args.poll_hz:
         cfg["poll_hz"] = args.poll_hz
+    if args.shadow_mode:
+        cfg["shadow_mode"] = True
+    if args.live:
+        cfg["shadow_mode"] = False
+    if args.auth_token:
+        cfg["require_auth_token"] = True
+        cfg["auth_token"] = args.auth_token
+    if args.allow_non_loopback:
+        cfg["allow_non_loopback"] = True
+    # Hardening: refuse non-loopback unless explicitly allowed
+    if args.host not in ("127.0.0.1", "localhost", "::1") and not cfg.get("allow_non_loopback"):
+        raise SystemExit("Refusing to bind non-loopback host without --allow-non-loopback (unsafe).")
     save_config(cfg, cfg_path)
 
     bindings = bindings_from_config(cfg)
@@ -96,6 +112,19 @@ def main():
     last_retry = 0.0
     poll_hz = float(cfg.get("poll_hz", 30))
     period = 1.0 / max(1.0, poll_hz)
+    last_good_snapshot = time.time()
+    last_disconnect_stop = 0.0
+
+    def emit_stop_all(reason: str):
+        # Emit safe stop commands for all motion/xray channels.
+        from .models import ControllerEvent
+        ts = time.time()
+        for cmd_name in ["fluoro","dsa","acquire","carm_lao","carm_rao","carm_cra","carm_cau","table_up","table_down","table_north","table_south","table_east","table_west"]:
+            ev = ControllerEvent(command=cmd_name, value=0.0, raw_input="watchdog", mode=mapper.mode,
+                                 manufacturer=mapper.manufacturer_id, vendor_command=mapper._vendor_command(cmd_name),
+                                 timestamp=ts, blocked_reason=None)
+            sim.dispatch(ev, shadow_mode=False, audit=state.audit, reason=reason)
+        state.audit.log({"type":"stop_all","reason":reason})
 
     try:
         while running:
@@ -105,6 +134,9 @@ def main():
             mapper.xray_requires_deadman = bool(state.cfg.get("xray_requires_deadman", False))
             poll_hz = float(state.cfg.get("poll_hz", poll_hz))
             period = 1.0 / max(1.0, poll_hz)
+            shadow_mode = bool(state.cfg.get("shadow_mode", True))
+            state.runtime_status["shadow_mode"] = shadow_mode
+            watchdog_timeout = float(state.cfg.get("watchdog_timeout_s", 1.0))
 
             if not args.no_gamepad:
                 if not reader.joystick and (time.time() - last_retry) > 2.0:
@@ -117,16 +149,30 @@ def main():
 
                 if reader.joystick:
                     snap = reader.read_snapshot()
-                    # expose snapshot summary for debugging
+                    if snap:
+                        last_good_snapshot = time.time()
+                    # watchdog: stale/disconnected snapshot
+                    if (time.time() - last_good_snapshot) > watchdog_timeout and (time.time() - last_disconnect_stop) > watchdog_timeout:
+                        state.runtime_status["watchdog_tripped"] = True
+                        emit_stop_all("watchdog_timeout_or_disconnect")
+                        last_disconnect_stop = time.time()
+                    else:
+                        state.runtime_status["watchdog_tripped"] = False
+
                     state.runtime_status["last_snapshot_axes"] = {k: round(v, 2) for k, v in snap.items() if k.startswith("axis:")}
                     events = mapper.process(snap)
                     for ev in events:
-                        rec = sim.dispatch(ev)
-                        status = "BLOCKED" if ev.blocked_reason else "OK"
+                        rec = sim.dispatch(ev, shadow_mode=shadow_mode, audit=state.audit)
+                        status = rec.get("status","ok").upper()
                         reason = f" | {ev.blocked_reason}" if ev.blocked_reason else ""
-                        print(f"[{status}] {ev.command} val={ev.value:.2f} vendor={ev.vendor_command} mode={ev.mode} mfr={ev.manufacturer}{reason}")
+                        shadow = " SHADOW" if shadow_mode and not ev.blocked_reason else ""
+                        print(f"[{status}{shadow}] {ev.command} val={ev.value:.2f} vendor={ev.vendor_command} mode={ev.mode} mfr={ev.manufacturer}{reason}")
             time.sleep(period)
     finally:
+        try:
+            emit_stop_all("process_exit")
+        except Exception:
+            pass
         server.shutdown()
         print("\nStopped.")
 

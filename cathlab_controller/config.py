@@ -59,6 +59,13 @@ def default_config() -> Dict[str, Any]:
         "deadzone": 0.15,
         "poll_hz": 30,
         "xray_requires_deadman": False,
+        "shadow_mode": True,  # when True, commands are logged/visualized but NOT sent to hardware adapter
+        "require_auth_token": False,
+        "auth_token": "change-me-local-token",
+        "allow_non_loopback": False,
+        "command_ttl_ms": 250,
+        "watchdog_timeout_s": 1.0,
+        "deadman_input_ids": ["button:4"],  # can include USB footswitch input ids
         "bindings": [b.to_dict() for b in default_bindings()],
     }
 
