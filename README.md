@@ -166,6 +166,13 @@ tests/                # Unit tests
 python -m pytest -q
 ```
 
+## Windows OEM plug-and-play (legit, no backdoors)
+
+See `docs/WINDOWS_PLUGIN_PLAY.md` and `cathlab_controller/windows_bridge.py`.
+- Gamepads work plug-and-play on Windows via USB cable or 2.4GHz dongle (HID/XInput).
+- For OEM Windows software, use legitimate bridges: keyboard-shortcut bridge, USB HID footswitch emulation, vJoy/ViGEm virtual joystick, or vendor-approved gateway/API.
+- No hidden backdoors/bypasses; keep localhost-only, visible mode indicator, audit log, and hardware deadman/e-stop.
+
 ## Hardware interface / remote procedure concepts (adventurous, research-only)
 
 See `docs/HARDWARE.md` for concrete interface options:
