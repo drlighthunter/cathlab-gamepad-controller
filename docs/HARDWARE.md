@@ -26,13 +26,19 @@ The **site gateway** is the critical boundary. It should be a small, hardened de
 - **Examples/targets:** Philips/Siemens/GE/Canon/Shimadzu fixed cath labs via OEM integration projects.
 - **Pros:** cleanest path; may preserve interlocks.
 - **Cons:** contracts, access control, model-specific.
+- **Telemetry (standard):** DICOM Modality Worklist/MPPS, RDSR (Radiation Dose Structured Report), and vendor dose logs are useful for read-only telemetry/overlay/audit - not for motion/radiation control.
 
 ### 2) Dry-contact relay emulation (footswitch/handswitch)
-- **Use when:** system exposes or accepts contact-closure inputs for fluoro/acquire (or can be interfaced via approved accessory port).
-- **How:** microcontroller -> opto-isolated relay board -> footswitch-equivalent contacts.
-- **Commands suited:** `fluoro`, `acquire`, `dsa` (hold), `single_shot`.
+- **What legacy manuals show (Frank's Hospital Workshop / vendor manuals):** footswitches/handswitches are typically wired as momentary switch contacts into a dedicated connector on the C-arm stand/interface panel (e.g., GE OEC series footswitch/handswitch connectors on C-arm interface panel; Philips BV-series footswitch connector on C-arm stand; electrosurgical units show similar pin-based footswitch receptacles). Pedals are commonly 2-stage/2-pedal (fluoro + record/save/snapshot) or 3-function depending on model.
+- **Electrical model (generic):** each function is usually a dry contact closure (NO) that the system senses; some systems use multi-pin connectors with common + function pins, sometimes with presence/detect lines. **Pinouts are model-specific and must be verified from the exact service manual/schematic before any bench work.**
+- **How:** microcontroller -> opto-isolated relay board -> footswitch-equivalent contacts. Put a physical deadman and hardware e-stop in series. Use fail-open relays so loss of power = no activation.
+- **Commands suited:** `fluoro`, `acquire`, `dsa` (hold), `single_shot`, store/print triggers where exposed.
 - **Not suited:** precise C-arm/table geometry without vendor motion interface.
-- **Safety:** deadman must be physical and in series; use NC fail-safe wiring; verify voltage/current ratings.
+- **Lab wiring pattern (concept):**
+  - `Gamepad -> Python mapper -> serial JSON -> Arduino -> opto-relay -> contact closure`
+  - `Physical NC e-stop` breaks relay coil supply.
+  - `Physical deadman` in series with X-ray enable relay output.
+- **Safety:** verify connector pinout, voltage/current, isolation, and that you are using an approved accessory/test port. Never parallel into unknown circuits on clinical equipment.
 
 ### 3) Serial microcontroller bridge (Arduino/ESP32)
 - **Protocol:** JSON lines over USB serial at 115200 (`{"cmd":"PHILIPS_XRAY_FLUORO","v":1.0,"mode":"carm"}`).
@@ -84,3 +90,27 @@ python -m cathlab_controller --adapter serial --adapter-serial /dev/tty.usbmodem
 ```
 
 (Requires wiring the CLI args in `__main__.py` to `adapters.make_adapter()`; mock is default.)
+
+## Arduino/Teensy examples (lab only)
+
+- `hardware/arduino_gateway.ino` - serial JSON gateway with watchdog, e-stop input, deadman input, and relay outputs for fluoro/acquire/DSA/motion-enable. Test with lamps/buzzer only.
+- For USB HID gamepad/footswitch emulation (PC-side), community references:
+  - Arduino Joystick Library (MHeironimus) - turns Leonardo/Micro/Pro Micro into USB HID joystick/gamepad.
+  - Arduino MIDI/USB footswitch projects (e.g. Hecsall/arduino-midi-footswitch, joshuadavila/footswitch) - show momentary pedal switch wiring/debounce patterns.
+  - These are useful for driving *simulation software* or HID-accepted interfaces, not for direct clinical C-arm motion control.
+
+## Legacy/community sources consulted (for hardware patterns)
+
+- Frank's Hospital Workshop X-ray service/user manuals (legacy community archive): GE OEC Brivo 850 / OEC 8800 / OEC 2800 block diagrams show footswitch/handswitch connectors on C-arm interface panel and footswitch X-ray switch wiring concepts; Philips BV300/BV29 manuals show footswitch connector on C-arm stand; Siemens Arcadis/Lithostar docs show C-arm cable/connector architecture.
+- Open-source control patterns: Arduino HID joystick/footswitch repos (USB HID device emulation, momentary switch debounce, pedal mapping).
+- Academic/robotics context: C-arm control/teleoperation and VR cath-lab simulator literature (see `docs/RESEARCH.md`) confirms command-plane vs safety-plane separation.
+
+## Practical pinout/connector checklist (before any bench integration)
+
+1. Get the exact model/service manual and revision.
+2. Identify footswitch connector type (Amphenol/MS-type, D-sub, circular, proprietary).
+3. Confirm pin function with continuity on an unplugged connector (common, fluoro NO, acquire NO, detect).
+4. Confirm contact rating and whether system uses dry contact or voltage-sense.
+5. Use opto-isolation and fail-open relays.
+6. Keep hardware deadman/e-stop independent from software.
+7. Log every command and validate with a test lamp before any equipment-adjacent test.

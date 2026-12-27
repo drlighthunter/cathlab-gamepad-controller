@@ -155,7 +155,8 @@ Mappings are stored in `config/default_mapping.json`. You can copy it per-site/p
 cathlab_controller/   # Python package (mapper, profiles, gamepad, server, simulator)
 ui/                   # Remapping web UI
 config/               # Default mapping JSON
-docs/                 # Research notes
+docs/                 # Research notes + hardware interface notes
+hardware/             # Arduino/serial gateway sketch (lab/simulator only)
 tests/                # Unit tests
 ```
 
