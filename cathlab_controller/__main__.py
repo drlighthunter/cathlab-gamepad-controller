@@ -9,6 +9,7 @@ from .mapper import Mapper
 from .simulator import Simulator
 from .server import ApiState, serve
 from .gamepad import GamepadReader
+from .adapters import make_adapter
 
 
 def main():
@@ -20,6 +21,11 @@ def main():
     parser.add_argument("--mode", default=None, choices=["carm", "table"], help="Initial mode")
     parser.add_argument("--no-gamepad", action="store_true", help="Run UI/simulator only (no gamepad polling)")
     parser.add_argument("--poll-hz", type=float, default=None, help="Polling rate")
+    parser.add_argument("--adapter", default="mock", choices=["mock","tcp","udp","serial"], help="Hardware adapter")
+    parser.add_argument("--adapter-host", default="127.0.0.1", help="TCP/UDP adapter host")
+    parser.add_argument("--adapter-port", type=int, default=9009, help="TCP/UDP adapter port")
+    parser.add_argument("--adapter-serial", default="/dev/tty.usbmodem0001", help="Serial port for serial adapter")
+    parser.add_argument("--adapter-baud", type=int, default=115200, help="Serial baud")
     args = parser.parse_args()
 
     cfg_path = DEFAULT_CONFIG_PATH.__class__(args.config)
@@ -34,7 +40,20 @@ def main():
 
     bindings = bindings_from_config(cfg)
     mapper = Mapper(bindings, manufacturer_id=cfg.get("manufacturer", "philips"), mode=cfg.get("mode", "carm"))
-    sim = Simulator()
+    mapper.xray_requires_deadman = bool(cfg.get("xray_requires_deadman", False))
+    adapter_kwargs = {}
+    if args.adapter in ("tcp","udp"):
+        adapter_kwargs = {"host": args.adapter_host, "port": args.adapter_port}
+    elif args.adapter == "serial":
+        adapter_kwargs = {"port": args.adapter_serial, "baud": args.adapter_baud}
+    adapter = make_adapter(args.adapter, **adapter_kwargs)
+    try:
+        adapter.connect()
+        print(f"Adapter: {args.adapter} connected")
+    except Exception as e:
+        print(f"Adapter: {args.adapter} not connected ({e}) - running mock/log mode")
+        adapter = make_adapter("mock")
+    sim = Simulator(adapter=adapter)
 
     state = ApiState(config_path=cfg_path)
     state.cfg = cfg
@@ -83,6 +102,7 @@ def main():
             # reload cfg-driven settings that may have changed via UI
             mapper.manufacturer_id = state.cfg.get("manufacturer", mapper.manufacturer_id)
             mapper.mode = state.cfg.get("mode", mapper.mode)
+            mapper.xray_requires_deadman = bool(state.cfg.get("xray_requires_deadman", False))
             poll_hz = float(state.cfg.get("poll_hz", poll_hz))
             period = 1.0 / max(1.0, poll_hz)
 

@@ -27,7 +27,10 @@ class Mapper:
         self.mode = mode
         self.enable_held = False
         self._prev_buttons: Dict[str, bool] = {}
+        self._prev_active: Dict[str, bool] = {}  # binding key -> was active
         self._last_mode_toggle = 0.0
+        self.estop_latched = False
+        self.xray_requires_deadman = False  # set True for stricter safety (recommended for any real gateway)
 
     def set_manufacturer(self, manufacturer_id: str) -> None:
         get_profile(manufacturer_id)  # validate
@@ -68,6 +71,23 @@ class Mapper:
         ts = ts if ts is not None else time.time()
         events: List[ControllerEvent] = []
 
+        # E-stop latch: only RESET_ERRORS clears it
+        if self.estop_latched:
+            # still allow reset button
+            for b in self.bindings:
+                if b.command == Command.RESET_ERRORS.value:
+                    active, _ = self._read_input(snapshot, b)
+                    if active and self._is_new_press(b.input_id, True, ts):
+                        self.estop_latched = False
+                        events.append(self._mk_event(b.command, 1.0, b.input_id, ts, None))
+            # emit nothing else; system is latched
+            for k, v in snapshot.items():
+                if k.startswith("button:"):
+                    self._prev_buttons[k] = float(v) > 0.5
+                if k.startswith("hat:"):
+                    self._prev_buttons[k] = float(v) > 0.5
+            return events
+
         # Determine enable state from any binding mapped to ENABLE_MOTION
         enable = False
         for b in self.bindings:
@@ -79,9 +99,18 @@ class Mapper:
 
         for b in self.bindings:
             active, value = self._read_input(snapshot, b)
+            bind_key = f"{b.input_id}|{b.command}"
+            was_active = self._prev_active.get(bind_key, False)
+
             if not active:
-                # emit release for edge-detected buttons? we keep it simple: only emit active events
+                # Emit stop/release for previously active analog/hold commands (safety: explicit stop)
+                if was_active and b.input_type in (InputType.AXIS, InputType.HAT, InputType.BUTTON):
+                    # only emit stop for continuous/radiation/motion commands
+                    if b.command in MOTION_COMMANDS or b.command in {Command.FLUORO.value, Command.DSA.value, Command.CONTRAST_INJECT.value}:
+                        events.append(self._mk_event(b.command, 0.0, b.input_id, ts, None))
+                self._prev_active[bind_key] = False
                 continue
+            self._prev_active[bind_key] = True
 
             cmd = b.command
             raw = b.input_id
@@ -93,9 +122,10 @@ class Mapper:
                     events.append(self._mk_event(cmd, 1.0, raw, ts, None))
                 continue
 
-            # Handle emergency stop immediately
+            # Handle emergency stop immediately (latches)
             if cmd == Command.EMERGENCY_STOP.value:
                 if self._is_new_press(raw, True, ts):
+                    self.estop_latched = True
                     events.append(self._mk_event(cmd, 1.0, raw, ts, None))
                 continue
 
@@ -124,6 +154,8 @@ class Mapper:
             if cmd in MOTION_COMMANDS and not b.requires_enable:
                 # safety: force motion commands to require enable unless explicitly configured
                 blocked = "Motion command blocked: requires deadman enable"
+            if self.xray_requires_deadman and cmd in {Command.FLUORO.value, Command.DSA.value, Command.ACQUIRE.value, Command.SINGLE_SHOT.value} and not self.enable_held:
+                blocked = "X-ray command blocked: deadman enable required (xray_requires_deadman=true)"
             cap_block = self._capability_block(cmd)
             if cap_block:
                 blocked = cap_block

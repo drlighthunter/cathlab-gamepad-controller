@@ -42,6 +42,11 @@ Profiles are selectable in the UI and map canonical commands to vendor-specific 
 | `shimadzu` | Shimadzu | Trinias series, Bransist | Trinias used in India; capabilities model-dependent. |
 | `skanray` | Skanray (India) | Skan-C / C-arm series (model-dependent) | Indian manufacturer; many units are mobile C-arms; motorized interfaces vary. |
 | `kiran` | Kiran Medical Systems (India) | Kiran Elite/Infinity/Ultisys range | Indian brand; capabilities and external control interfaces vary by model. |
+| `allengers` | Allengers (India) | Cath lab / C-arm series | Indian manufacturer; interface/capabilities model-dependent. |
+| `ziehm` | Ziehm Imaging | Vision RFD / Solo / Quantum | Mobile C-arms; often manual geometry. |
+| `carestream` | Carestream | DRX/fluoro systems | Model-dependent. |
+| `generic_fixed_cathlab` | Generic | Gateway-integrated fixed cath lab | For site gateway mapping. |
+| `generic_mobile_carm` | Generic | Mobile C-arm | Fluoro/acquire/store only by default. |
 
 > The vendor command strings in profiles are **representative placeholders**. Real integrations must use the vendor's approved interface/gateway and validated command set.
 
@@ -151,16 +156,28 @@ tests/                # Unit tests
 python -m pytest -q
 ```
 
+## Hardware interface / remote procedure concepts (adventurous, research-only)
+
+See `docs/HARDWARE.md` for concrete interface options:
+- Vendor SDK/OEM gateway (preferred) over TCP/JSON
+- Dry-contact relay / footswitch emulation (fluoro/acquire) with opto-isolation and hardware deadman in series
+- Serial microcontroller bridge (Arduino/ESP32, JSON lines)
+- TCP/UDP command gateway for isolated-network telesupport experiments
+- USB HID footswitch emulation (discrete actions)
+
+Built-in adapters: `mock`, `tcp`, `udp`, `serial` (`--adapter ...`).
+
+Remote procedure architecture (concept only): separate video/telemetry plane, command plane (authenticated/sequenced/rate-limited), and local safety plane (local clinician deadman + e-stop + collision sensors + immediate takeover). No remote motion/radiation without local hardware interlocks.
+
 ## Extending to a real vendor gateway (research/integration only)
 
-To integrate with real equipment (only in a qualified environment), implement an adapter that accepts `ControllerEvent` and sends `vendor_command` over the vendor-approved interface (serial/TCP/SDK/gateway). Add:
-- authentication/authorization
-- command allowlisting
-- rate limiting and watchdog
-- hardware deadman confirmation
-- network isolation
+To integrate with real equipment (only in a qualified environment), implement an adapter that accepts `ControllerEvent` and sends `vendor_command` over the vendor-approved interface. Required guards:
+- authentication/authorization + network isolation
+- command allowlisting + rate limiting + watchdog/heartbeat
+- hardware deadman confirmation (independent of gamepad)
+- e-stop latch + safe-state on fault/disconnect
+- local override for remote sessions
 - full audit logging
-- emergency stop passthrough
 
 ## Limitations
 

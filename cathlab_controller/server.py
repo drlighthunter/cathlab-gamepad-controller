@@ -38,6 +38,8 @@ class ApiState:
                     self.mapper.set_manufacturer(self.cfg["manufacturer"])
                 if "mode" in new_cfg:
                     self.mapper.set_mode(self.cfg["mode"])
+                if "xray_requires_deadman" in new_cfg:
+                    self.mapper.xray_requires_deadman = bool(self.cfg.get("xray_requires_deadman", False))
             return json.loads(json.dumps(self.cfg))
 
 

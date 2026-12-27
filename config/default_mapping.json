@@ -4,6 +4,7 @@
   "mode": "carm",
   "deadzone": 0.15,
   "poll_hz": 30,
+  "xray_requires_deadman": false,
   "bindings": [
     {
       "input_type": "button",

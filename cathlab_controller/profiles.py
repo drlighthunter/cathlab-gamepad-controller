@@ -228,6 +228,122 @@ PROFILES: Dict[str, ManufacturerProfile] = {p.id: p for p in [
             "collimator_motorized": False,
         },
     ),
+    _p(
+        id="allengers",
+        name="Allengers Medical Systems",
+        country="India",
+        models=["Allengers Cath Lab (fixed)", "Allengers C-arm HF/LF series (model-dependent)"],
+        notes=(
+            "Allengers is an Indian manufacturer with fixed cath lab and C-arm products. "
+            "Interfaces vary by model/generation; some systems use OEM service panels or relay inputs for exposure. "
+            "Motorized geometry/table control and external API availability must be confirmed with Allengers service."
+        ),
+        overrides={
+            Command.FLUORO: "ALLENGERS_FLUORO",
+            Command.ACQUIRE: "ALLENGERS_EXPOSURE",
+            Command.STORE_IMAGE: "ALLENGERS_STORE",
+            Command.DSA: "ALLENGERS_DSA_IF_AVAILABLE",
+        },
+        capabilities={"dsa": False, "roadmap": False, "auto_positioner": False, "contrast_injector_link": False},
+    ),
+    _p(
+        id="ziehm",
+        name="Ziehm Imaging",
+        country="Germany (mobile C-arms used globally/India)",
+        models=["Ziehm Vision RFD", "Ziehm Solo", "Ziehm Quantum"],
+        notes=(
+            "Ziehm makes mobile C-arms commonly used in OR/IR hybrid settings. Typically not a fixed cath-lab gantry; "
+            "controls are on C-arm panel/footswitch. Integration may be limited to video capture or OEM service interfaces."
+        ),
+        overrides={
+            Command.FLUORO: "ZIEHM_FLUORO",
+            Command.ACQUIRE: "ZIEHM_SNAPSHOT",
+            Command.STORE_IMAGE: "ZIEHM_STORE",
+        },
+        capabilities={"motorized_carm": False, "motorized_table": False, "dsa": False, "roadmap": False, "auto_positioner": False, "collimator_motorized": False},
+    ),
+    _p(
+        id="carestream",
+        name="Carestream",
+        country="USA (systems used in some regions)",
+        models=["Carestream DRX/fluoro systems (model-dependent)"],
+        notes=(
+            "Carestream fluoroscopy/DR systems vary; fixed interventional cath-lab control interfaces are model-dependent. "
+            "Use only with verified OEM integration."
+        ),
+        overrides={Command.FLUORO: "CARESTREAM_FLUORO", Command.ACQUIRE: "CARESTREAM_EXPOSURE"},
+        capabilities={"motorized_carm": False, "motorized_table": False, "dsa": False, "roadmap": False, "auto_positioner": False},
+    ),
+    _p(
+        id="medtronic_oarm",
+        name="Medtronic (O-arm / surgical imaging)",
+        country="USA (surgical imaging, not a cath lab)",
+        models=["O-arm O2"],
+        notes=(
+            "Not a cath lab. Included only for cross-mapping experiments in hybrid OR imaging workflows. "
+            "Do not use as a cath-lab profile; geometry and radiation workflows differ substantially."
+        ),
+        overrides={Command.FLUORO: "OARM_FLUORO", Command.ACQUIRE: "OARM_SCAN"},
+        capabilities={"motorized_carm": False, "motorized_table": False, "dsa": False, "roadmap": False, "auto_positioner": False, "collimator_motorized": False},
+    ),
+    _p(
+        id="generic_fixed_cathlab",
+        name="Generic Fixed Cath Lab (Gateway)",
+        country="Generic",
+        models=["Generic fixed cath lab via integration gateway"],
+        notes=(
+            "Generic profile for a site-built integration gateway (PLC/relay/serial/TCP) that exposes canonical commands. "
+            "Requires site-specific mapping and hard safety interlocks."
+        ),
+    ),
+    _p(
+        id="generic_mobile_carm",
+        name="Generic Mobile C-arm",
+        country="Generic",
+        models=["Generic mobile C-arm via relay/USB interface"],
+        notes=(
+            "Generic mobile C-arm profile. Most mobile C-arms only expose fluoro/exposure via footswitch/hand-switch contacts; "
+            "C-arm/table motion is often manual."
+        ),
+        overrides={Command.FLUORO: "GENERIC_FLUORO", Command.ACQUIRE: "GENERIC_SNAPSHOT", Command.STORE_IMAGE: "GENERIC_STORE"},
+        capabilities={"motorized_carm": False, "motorized_table": False, "dsa": False, "roadmap": False, "auto_positioner": False, "collimator_motorized": False},
+    ),
+    _p(
+        id="bpl_medical",
+        name="BPL Medical Technologies",
+        country="India",
+        models=["BPL C-arm / Fluoroscopy systems (model-dependent)"],
+        notes="Indian manufacturer; many systems are mobile C-arms. External control interfaces and motorized axes are model-dependent; confirm with BPL service.",
+        overrides={Command.FLUORO:"BPL_FLUORO", Command.ACQUIRE:"BPL_SNAPSHOT", Command.STORE_IMAGE:"BPL_STORE"},
+        capabilities={"motorized_carm": False, "motorized_table": False, "dsa": False, "roadmap": False, "auto_positioner": False, "collimator_motorized": False},
+    ),
+    _p(
+        id="genoray",
+        name="Genoray",
+        country="South Korea (distributed in India)",
+        models=["Zen series C-arms (model-dependent)"],
+        notes="Mobile C-arm/fluoro systems; exposure via footswitch/handswitch. Motion generally manual; integration limited to OEM/service interfaces.",
+        overrides={Command.FLUORO:"GENORAY_FLUORO", Command.ACQUIRE:"GENORAY_SNAPSHOT", Command.STORE_IMAGE:"GENORAY_STORE"},
+        capabilities={"motorized_carm": False, "motorized_table": False, "dsa": False, "roadmap": False, "auto_positioner": False, "collimator_motorized": False},
+    ),
+    _p(
+        id="philips_zenition",
+        name="Philips (Mobile C-arm)",
+        country="Netherlands",
+        models=["Zenition 70/50/30"],
+        notes="Mobile C-arm profile (separate from Azurion fixed cath lab). Motion usually manual; exposure via footswitch/handswitch.",
+        overrides={Command.FLUORO:"ZENITION_FLUORO", Command.ACQUIRE:"ZENITION_EXPOSURE", Command.STORE_IMAGE:"ZENITION_STORE"},
+        capabilities={"motorized_carm": False, "motorized_table": False, "dsa": False, "roadmap": False, "auto_positioner": False},
+    ),
+    _p(
+        id="siemens_cios",
+        name="Siemens Healthineers (Mobile C-arm)",
+        country="Germany",
+        models=["Cios Spin", "Cios Alpha", "Cios Select"],
+        notes="Mobile C-arm profile. Exposure via footswitch; some models have motorized movements but external control requires OEM interface.",
+        overrides={Command.FLUORO:"CIOS_FLUORO", Command.ACQUIRE:"CIOS_SNAPSHOT", Command.STORE_IMAGE:"CIOS_STORE"},
+        capabilities={"motorized_carm": False, "motorized_table": False, "dsa": False, "roadmap": False, "auto_positioner": False},
+    ),
 ]}
 
 

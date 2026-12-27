@@ -58,6 +58,7 @@ def default_config() -> Dict[str, Any]:
         "mode": "carm",
         "deadzone": 0.15,
         "poll_hz": 30,
+        "xray_requires_deadman": False,
         "bindings": [b.to_dict() for b in default_bindings()],
     }
 
